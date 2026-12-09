@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBackendConfig } from '../_lib/backend-config';
 
 export async function GET(req: NextRequest) {
-    const redirectUri = req.nextUrl.searchParams.get('redirect_uri') || '/';
+    // Bare /api/login used to default redirect_uri to "/". After Keycloak, IAM
+    // then RedirectResponse("/") on host :8020 → JSON error on IAM, not the UI.
+    // Prefer explicit query param, then REDIRECT_URL (compose), then this origin.
+    const redirectUri =
+        req.nextUrl.searchParams.get('redirect_uri') ||
+        process.env.REDIRECT_URL ||
+        `${req.nextUrl.origin}/`;
 
     const backendConfig = getBackendConfig()
     const iamUrl = `${backendConfig.iamUrl}${"/auth/start_authentication_transaction"}`;
